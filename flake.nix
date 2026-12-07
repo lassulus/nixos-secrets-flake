@@ -2,7 +2,7 @@
   description = "NixOS vars (nixos-secrets) from nixpkgs PR 547171, usable without patching nixpkgs";
 
   # nixos/ and pkgs/ are copied from prescientmoon's PR branch
-  # (starlitcanopy/nixpkgs da9414f3aae988c17af2854ed6c43e31a2e939ea),
+  # (starlitcanopy/nixpkgs 38f94d20790dcd80796b9a033960e14f4acd6d2d),
   # keeping the nixpkgs paths.
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 

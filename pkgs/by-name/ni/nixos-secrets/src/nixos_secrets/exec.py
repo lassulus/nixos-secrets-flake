@@ -254,29 +254,30 @@ def execution_order(config: SecretsConfig) -> list[str]:
 
 
 def fixup_all(args: SecretsArgs, config: SecretsConfig):
-    print("Running fixup scripts:")
-
     errors = []
-    for backend in config.storeBackends.values():
-        files = config.files_for_backend(backend)
 
-        if not backend.fixup:
-            print(f"- Skipping '{backend.name}' (no fixup script)")
+    for pbackend in config.promptBackends.values():
+        prompts = config.prompts_for_backend(pbackend)
+
+        if not pbackend.fixup:
+            if args.verbose:
+                print(f"Skipping fixup for 'prompt/{pbackend.name}' (no fixup script)")
             continue
-        elif not files:
-            print(f"- Skipping '{backend.name}' (no files)")
+        elif not prompts:
+            if args.verbose:
+                print(f"Skipping fixup for 'prompt/{pbackend.name}' (no prompts)")
             continue
         else:
-            print(f"- '{backend.name}' ({len(files)} file(s))")
+            print(f"Running fixup for 'prompt/{pbackend.name}' ({len(prompts)} prompt(s))")
 
         if args.dry_run:
             continue
 
         inputLines = []
-        for generator, filename in files:
-            inputLines.append(f"{generator} {filename}")
+        for generator, prompt in prompts:
+            inputLines.append(f"{generator} {prompt}")
 
-        binary = build_binary(backend.fixup)
+        binary = build_binary(pbackend.fixup)
         try:
             env = os.environ.copy()
             env.update(backend_env_vars(args))
@@ -289,7 +290,46 @@ def fixup_all(args: SecretsArgs, config: SecretsConfig):
             )
         except subprocess.CalledProcessError as e:
             errors.append(
-                f"Error running fixup script for backend '{backend.name}':\n{e.stderr}"
+                f"Error running fixup script for backend 'prompt/{pbackend.name}':\n{e.stderr}"
+            )
+        finally:
+            reset_terminal_state()
+
+    for sbackend in config.storeBackends.values():
+        files = config.files_for_backend(sbackend)
+
+        if not sbackend.fixup:
+            if args.verbose:
+                print(f"Skipping fixup for 'store/{sbackend.name}' (no fixup script)")
+            continue
+        elif not files:
+            if args.verbose:
+                print(f"Skipping fixup for 'store/{sbackend.name}' (no files)")
+            continue
+        else:
+            print(f"Running fixup for 'store/{sbackend.name}' ({len(files)} file(s))")
+
+        if args.dry_run:
+            continue
+
+        inputLines = []
+        for generator, filename in files:
+            inputLines.append(f"{generator} {filename}")
+
+        binary = build_binary(sbackend.fixup)
+        try:
+            env = os.environ.copy()
+            env.update(backend_env_vars(args))
+            subprocess.run(
+                [binary, "\n".join(inputLines)],
+                capture_output=not args.verbose,
+                env=env,
+                text=True,
+                check=True,
+            )
+        except subprocess.CalledProcessError as e:
+            errors.append(
+                f"Error running fixup script for backend 'store/{sbackend.name}':\n{e.stderr}"
             )
         finally:
             reset_terminal_state()

@@ -12,10 +12,15 @@ meta_file_name = ".nixos-secrets-metadata"  # In this file to prevent cyclic imp
 class SecretsPromptBackend:
     name: str
     ask: str
+    fixup: str | None
 
     @staticmethod
     def from_json(name: str, json: Any) -> "SecretsPromptBackend":
-        return SecretsPromptBackend(name=name, ask=json["ask"])
+        return SecretsPromptBackend(
+            name=name,
+            ask=json["ask"],
+            fixup=json["fixup"],
+        )
 
 
 @dataclass(frozen=True)
@@ -203,3 +208,14 @@ class SecretsConfig:
                     files.append((generator.name, file.name))
 
         return files
+
+    def prompts_for_backend(
+        self: Self,
+        backend: SecretsPromptBackend,
+    ) -> list[tuple[str, str]]:
+        prompts = []
+        for generator in self.generators.values():
+            for prompt in generator.prompts.values():
+                if prompt.backend == backend.name:
+                    prompts.append((generator.name, prompt.name))
+        return prompts
