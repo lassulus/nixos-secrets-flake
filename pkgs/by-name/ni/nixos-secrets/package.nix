@@ -12,8 +12,6 @@
 }:
 
 python3Packages.buildPythonApplication {
-  __structuredAttrs = true;
-
   name = "nixos-secrets";
   format = "pyproject";
   src = ./src;
